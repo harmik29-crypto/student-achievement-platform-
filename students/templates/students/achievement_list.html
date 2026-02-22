@@ -1,0 +1,103 @@
+{% extends 'students/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Achievements</h2>
+    <a href="{% url 'achievement_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus me-2"></i> Add Achievement
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="achievementsTable">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for achievement in achievements %}
+                    <tr>
+                        <td><a href="{% url 'student_detail' achievement.student.pk %}">{{ achievement.student.name }}</a></td>
+                        <td>{{ achievement.title }}</td>
+                        <td>{{ achievement.category.name }}</td>
+                        <td>{{ achievement.date }}</td>
+                        <td>
+                            <div class="dropdown">
+                                <button class="btn btn-sm dropdown-toggle {% if achievement.status == 'Approved' %}btn-success{% elif achievement.status == 'Rejected' %}btn-danger{% else %}btn-warning{% endif %}" type="button" data-bs-toggle="dropdown" id="statusDropdown{{ achievement.pk }}">
+                                    {{ achievement.status }}
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li><button class="dropdown-item status-change-btn" data-achievement-id="{{ achievement.pk }}" data-status="Approved">Approve</button></li>
+                                    <li><button class="dropdown-item status-change-btn" data-achievement-id="{{ achievement.pk }}" data-status="Rejected">Reject</button></li>
+                                    <li><button class="dropdown-item status-change-btn" data-achievement-id="{{ achievement.pk }}" data-status="Pending">Pending</button></li>
+                                </ul>
+                            </div>
+                        </td>
+                        <td>
+                            <a href="{% url 'achievement_update' achievement.pk %}" class="btn btn-sm btn-warning text-white"><i class="fas fa-edit"></i></a>
+                            <a href="{% url 'achievement_delete' achievement.pk %}" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% csrf_token %}
+<script>
+    $(document).ready(function() {
+        $('#achievementsTable').DataTable();
+
+        $('.status-change-btn').on('click', function(e) {
+            e.preventDefault();
+            var achievementId = $(this).data('achievement-id');
+            var newStatus = $(this).data('status');
+            var csrfToken = $('input[name="csrfmiddlewaretoken"]').val();
+            var $button = $(this);
+            var $dropdownButton = $('#statusDropdown' + achievementId);
+
+            $.ajax({
+                url: '{% url "update_achievement_status_ajax" %}',
+                type: 'POST',
+                data: {
+                    'achievement_id': achievementId,
+                    'status': newStatus,
+                    'csrfmiddlewaretoken': csrfToken
+                },
+                success: function(response) {
+                    if (response.success) {
+                        $dropdownButton.text(newStatus);
+                        $dropdownButton.removeClass('btn-success btn-danger btn-warning');
+                        if (newStatus === 'Approved') {
+                            $dropdownButton.addClass('btn-success');
+                        } else if (newStatus === 'Rejected') {
+                            $dropdownButton.addClass('btn-danger');
+                        } else {
+                            $dropdownButton.addClass('btn-warning');
+                        }
+                        alert('Status updated successfully!');
+                    } else {
+                        alert('Error: ' + response.error);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    alert('An error occurred while updating status.');
+                    console.error(xhr.responseText);
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

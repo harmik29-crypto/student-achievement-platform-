@@ -1,0 +1,152 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Achievement Platform</title>
+    
+    <!-- Theme Script (Inline to prevent flicker) -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- DataTables CSS -->
+    <link href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link href="{% static 'students/css/custom.css' %}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="fade-in">
+
+    {% if user.is_authenticated %}
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="brand">
+            <i class="fas fa-graduation-cap me-2"></i> SAP
+        </div>
+        <div class="d-flex flex-column flex-grow-1">
+            <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                <i class="fas fa-tachometer-alt me-3"></i> Dashboard
+            </a>
+            <a href="{% url 'student_list' %}" class="{% if 'student' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="fas fa-user-graduate me-3"></i> Students
+            </a>
+            <a href="{% url 'category_list' %}" class="{% if 'category' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="fas fa-layer-group me-3"></i> Categories
+            </a>
+            <a href="{% url 'achievement_list' %}" class="{% if 'achievement' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="fas fa-trophy me-3"></i> Achievements
+            </a>
+        </div>
+        
+        <div class="p-3 mt-auto">
+            <button id="darkModeToggle" class="btn btn-outline-secondary w-100 mb-2">
+                <i class="fas fa-moon me-2"></i> <span>Dark Mode</span>
+            </button>
+            <a href="{% url 'logout' %}" class="text-danger ps-3">
+                <i class="fas fa-sign-out-alt me-2"></i> Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content" id="content">
+        <!-- Navbar -->
+        <nav class="navbar navbar-expand-lg mb-4 slide-up">
+            <div class="container-fluid">
+                <button class="btn btn-outline-secondary d-md-none me-3" id="sidebarToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h4 class="mb-0 fw-bold">Student Achievement Platform</h4>
+                <div class="ms-auto d-flex align-items-center">
+                    <div class="dropdown">
+                        <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 35px; height: 35px;">
+                                {{ user.username|first|upper }}
+                            </div>
+                            <span class="text-muted d-none d-sm-inline">{{ user.username }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userDropdown">
+                            <li><a class="dropdown-item" href="{% url 'logout' %}">Logout</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Page Content -->
+        <div class="container-fluid slide-up" style="animation-delay: 0.1s;">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+    {% else %}
+    <!-- Fallback for non-auth pages if they extend base (though login/signup don't) -->
+    <div class="container mt-5">
+        {% block content_unauth %}{% endblock %}
+    </div>
+    {% endif %}
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- DataTables JS -->
+    <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.4/js/dataTables.bootstrap5.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            // Sidebar toggle logic
+            $('#sidebarToggle').click(function() {
+                $('#sidebar').toggleClass('active');
+                if ($('#sidebar').hasClass('active')) {
+                     $('.main-content').css('margin-left', '0');
+                } else {
+                     $('.main-content').css('margin-left', '250px'); // Restore
+                }
+            });
+
+            // Theme Toggle Logic
+            const darkModeToggle = $('#darkModeToggle');
+            const root = document.documentElement;
+
+            function updateToggleUI(theme) {
+                if (theme === 'dark') {
+                    darkModeToggle.find('i').removeClass('fa-moon').addClass('fa-sun');
+                    darkModeToggle.find('span').text('Light Mode');
+                    darkModeToggle.removeClass('btn-outline-secondary').addClass('btn-outline-warning');
+                } else {
+                    darkModeToggle.find('i').removeClass('fa-sun').addClass('fa-moon');
+                    darkModeToggle.find('span').text('Dark Mode');
+                    darkModeToggle.removeClass('btn-outline-warning').addClass('btn-outline-secondary');
+                }
+            }
+
+            // Sync UI on load
+            const currentTheme = root.getAttribute('data-theme');
+            updateToggleUI(currentTheme);
+
+            darkModeToggle.on('click', function() {
+                const newTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                root.setAttribute('data-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+                updateToggleUI(newTheme);
+                
+                // Trigger resize for charts if any
+                window.dispatchEvent(new Event('resize'));
+            });
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

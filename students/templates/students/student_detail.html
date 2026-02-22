@@ -1,0 +1,208 @@
+{% extends 'students/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-0">{{ student.name }}</h2>
+        <p class="text-muted">{{ student.register_number }} | {{ student.course }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'student_update' student.pk %}" class="btn btn-warning text-white">
+            <i class="fas fa-edit me-2"></i> Edit Student
+        </a>
+        <a href="{% url 'student_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-2"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Student Profile Card -->
+    <div class="col-xl-4 col-lg-5">
+        <div class="card mb-4">
+            <div class="card-body text-center pt-4">
+                <div class="mb-3">
+                    <i class="fas fa-user-circle fa-6x text-primary"></i>
+                </div>
+                <h4 class="mb-1">{{ student.name }}</h4>
+                <p class="text-muted mb-3">{{ student.department }}</p>
+                <span class="badge {% if student.status == 'Active' %}bg-success{% else %}bg-danger{% endif %} px-3 py-2 mb-4">
+                    {{ student.status }}
+                </span>
+                
+                <div class="text-start border-top pt-3">
+                    <div class="info-label">Email Address</div>
+                    <div class="info-value">{{ student.email }}</div>
+                    
+                    <div class="info-label">Batch / Year</div>
+                    <div class="info-value">{{ student.batch }}</div>
+                    
+                    <div class="info-label">Registration Date</div>
+                    <div class="info-value">{{ student.created_at|date:"F d, Y" }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Stats Card -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title mb-4">Academic Progress</h5>
+                
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="info-label">Attendance</span>
+                        <span class="fw-bold">{{ student.attendance_percentage|floatformat:0 }}%</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ student.attendance_percentage }}%" aria-valuenow="{{ student.attendance_percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="info-label">Academic Performance</span>
+                        <span class="fw-bold">{{ student.performance_score }}</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar bg-primary" role="progressbar" style="width: {% if student.performance_score %}{{ student.performance_score|default:'0' }}{% else %}0{% endif %}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Achievements & Performance Charts -->
+    <div class="col-xl-8 col-lg-7">
+        <!-- Performance Chart -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title mb-4">Semester-wise Performance</h5>
+                <div style="height: 300px;">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Achievements Table -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="card-title mb-0">Student Achievements</h5>
+                    <a href="{% url 'achievement_create' %}?student={{ student.pk }}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus me-1"></i> Add New
+                    </a>
+                </div>
+                
+                <div class="table-responsive" style="overflow: visible !important;">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Achievement Title</th>
+                                <th>Category</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for achievement in achievements %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ achievement.title }}</div>
+                                    <small class="text-muted">{{ achievement.description|truncatechars:50 }}</small>
+                                </td>
+                                <td><span class="badge bg-light text-dark border">{{ achievement.category.name }}</span></td>
+                                <td>{{ achievement.date|date:"M d, Y" }}</td>
+                                <td>
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm dropdown-toggle px-3 {% if achievement.status == 'Approved' %}btn-success{% elif achievement.status == 'Rejected' %}btn-danger{% else %}btn-warning{% endif %}" 
+                                                type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-boundary="viewport">
+                                            {{ achievement.status }}
+                                        </button>
+                                        <ul class="dropdown-menu shadow">
+                                            <li><a class="dropdown-item" href="{% url 'update_achievement_status' achievement.pk 'Approved' %}"><i class="fas fa-check-circle text-success me-2"></i> Approve</a></li>
+                                            <li><a class="dropdown-item" href="{% url 'update_achievement_status' achievement.pk 'Rejected' %}"><i class="fas fa-times-circle text-danger me-2"></i> Reject</a></li>
+                                            <li><a class="dropdown-item" href="{% url 'update_achievement_status' achievement.pk 'Pending' %}"><i class="fas fa-clock text-warning me-2"></i> Pending</a></li>
+                                        </ul>
+                                    </div>
+                                </td>
+                                <td class="text-end">
+                                    {% if achievement.proof %}
+                                    <a href="{{ achievement.proof.url }}" target="_blank" class="btn btn-sm btn-outline-info" title="View Proof">
+                                        <i class="fas fa-file-download"></i>
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    <i class="fas fa-medal fa-2x mb-2 d-block"></i>
+                                    No achievements recorded for this student.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('performanceChart').getContext('2d');
+        
+        // Mocked performance data for demonstration
+        const performanceData = {
+            labels: ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6'],
+            datasets: [{
+                label: 'GPA',
+                data: [3.2, 3.5, 3.4, 3.8, 3.7, 3.9],
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                borderWidth: 3,
+                tension: 0.4,
+                fill: true,
+                pointBackgroundColor: '#ffffff',
+                pointBorderColor: '#3b82f6',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        };
+
+        new Chart(ctx, {
+            type: 'line',
+            data: performanceData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        min: 0,
+                        max: 4,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends 'students/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-users me-2"></i> Groups</h2>
+    <a href="{% url 'group_create' %}" class="btn btn-primary"><i class="fas fa-plus me-2"></i> Add Group</a>
+</div>
+
+<div class="row">
+    {% for group in groups %}
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title mb-1">
+                    <button class="btn btn-link p-0 text-dark text-decoration-none fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#studentsCollapse{{ group.id }}" aria-expanded="false" aria-controls="studentsCollapse{{ group.id }}">
+                        {{ group.name }}
+                    </button>
+                </h5>
+                <p class="card-text text-muted small">{{ group.description|truncatewords:10 }}</p>
+                
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <button class="btn btn-link p-0 text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#studentsCollapse{{ group.id }}" aria-expanded="false" aria-controls="studentsCollapse{{ group.id }}">
+                        <span class="text-primary font-weight-bold small">{{ group.students.count }} Students</span>
+                        <i class="fas fa-chevron-down ms-1 small text-primary"></i>
+                    </button>
+                </div>
+
+                <div class="collapse" id="studentsCollapse{{ group.id }}">
+                    <ul class="list-group list-group-flush border-top">
+                        {% for student in group.students.all %}
+                        <li class="list-group-item px-0 py-1 border-0 small">
+                            <a href="{% url 'student_detail' student.pk %}" class="text-dark text-decoration-none">
+                                <i class="fas fa-user-graduate me-2 text-muted"></i>{{ student.first_name }} {{ student.last_name }}
+                            </a>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item px-0 py-1 border-0 small text-muted italic">No students in this group.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            <div class="card-footer bg-white border-top-0">
+                <small class="text-muted">ID: {{ group.id }}</small>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info">No groups found. Create one!</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
